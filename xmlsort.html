@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Theme Toggle</title>
+    <style>
+        /* 1. Define Color Variables */
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #1a1a1a;
+            --accent-color: #3498db;
+            --card-bg: #f4f4f4;
+        }
+
+        /* 2. Dark Mode Overrides */
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --accent-color: #9b59b6;
+            --card-bg: #1e1e1e;
+        }
+
+        /* 3. Global Styles */
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            text-align: center;
+            position: fixed;
+            bottom: 1%;
+            right: 5%;
+            padding: 2rem;
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 400px;
+            margin: 1em;
+
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+
+        #board{
+
+            overflow-y: auto;
+            overflow-x: hidden;
+            width: 100%;
+            height:100%;
+        }
+
+        #xmlSource {
+            width: 100%;
+            height: 100%;
+        }
+
+
+        ul {
+        padding: 0;
+        margin: 0;
+        list-style-type: none;
+        position: relative;
+        }
+        li {
+        list-style-type: none;
+
+        margin-left: 1em;
+        }
+        li div {
+        padding-left: 1em;
+        position: relative;
+        }
+        li div::before {
+        content:'';
+        position: absolute;
+        top: 0;
+        left: -2px;
+        bottom: 50%;
+        width: 0.75em;
+
+        border-top: 0 none transparent;
+        border-right: 0 none transparent;
+        }
+        ul > li:last-child {
+
+        }
+
+.parent {
+    display: flex;       /* This aligns children side-by-side */
+    gap: 20px;           /* Adds space between the children */
+    padding: 10px;
+    background-color: var(--card-bg, #f4f4f4); /* Using your theme variables */
+    width: 80%;
+    height: 80%;
+  }
+
+  .child {
+    flex: 1;             /* Forces both divs to take up equal width */
+    padding: 20px;
+    text-align: left;
+    border-radius: 8px;
+  }
+
+
+  /* 1. Define the animation pulse */
+@keyframes pulse-animation {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.7);
+  }
+  70% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 10px rgba(52, 152, 219, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(52, 152, 219, 0);
+  }
+}
+
+/* 2. Apply to the span on hover */
+.pulsate-on-hover {
+
+  cursor: pointer;
+
+  color: var(--accent-color, #3498db);
+  transition: color 0.3s ease;
+}
+
+.pulsate-on-hover:hover {
+  animation: pulse-animation 1s infinite;
+}
+
+dialog {
+  border: none;
+  border-radius: 12px;
+  padding: 0; /* Remove default padding to use internal sections */
+
+  max-width: 90%;
+
+  background-color: var(--card-bg, #ffffff);
+  color: var(--text-color, #1a1a1a);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+
+  /* Animation for opening */
+  transform: translateY(-20px);
+  opacity: 0;
+  transition: all 0.3s ease-out allow-discrete;
+}
+
+/* 2. The backdrop (the area outside the dialog) */
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px); /* Modern blur effect */
+}
+
+/* 3. When the dialog is open */
+dialog[open] {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+dialog button:hover {
+    background-color: #2980b9;
+}
+
+
+/* 3. Pressed State (:active) */
+dialog button:active {
+    /* Move the button down by 3 pixels */
+    top: 5px;
+
+    /* Shrink the shadow to match the downward movement */
+    box-shadow: 0 1px 0 #2980b9;
+
+    /* Optional: slightly darken the color for more depth */
+    filter: brightness(0.9);
+}
+
+/* 4. Internal Layout */
+.dialog-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid rgba(0,0,0,0.1);
+  font-weight: bold;
+  font-size: 1.2rem;
+}
+
+.dialog-body {
+  padding: 1.5rem;
+  line-height: 1.6;
+}
+
+.dialog-footer {
+  padding: 1rem 1.5rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  background-color: rgba(0,0,0,0.02);
+}
+
+button:disabled {
+    /* Reduce visual prominence */
+    background-color: #bdc3c7;
+    color: #7f8c8d;
+    opacity: 0.6;
+
+    /* Change cursor to indicate non-interactivity */
+    cursor: not-allowed;
+
+    /* Remove pointer events to prevent any JS triggers */
+    pointer-events: none;
+
+    /* Remove shadows or glows that imply clickability */
+    box-shadow: none;
+    transform: none;
+}
+
+.buttonBar{
+    text-align: right;
+}
+
+
+.custom-select {
+    appearance: none; /* Removes default browser arrow */
+    -webkit-appearance: none;
+    -moz-appearance: none;
+
+    width: 100%;
+    max-width: 300px;
+    padding: 10px 15px;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background-color: var(--card-bg, #fff);
+    color: var(--text-color);
+    cursor: pointer;
+
+    /* Adding a custom arrow using a background image/SVG */
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 15px center;
+}
+
+.custom-select:focus {
+    outline: none;
+    border-color: var(--accent-color, #3498db);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+}
+
+/* Container for the radio group */
+.radio-group {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+/* Hide the actual radio input visually but keep it accessible */
+.radio-group input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+/* Style the Label as a Button */
+.radio-label {
+    padding: 8px 16px;
+    border: 2px solid var(--accent-color, #3498db);
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 14px;
+    width: 16em;
+    transition: all 0.2s ease;
+    background: transparent;
+    color: var(--text-color);
+    display: inline-block;
+}
+
+/* Hover effect */
+.radio-label:hover {
+    background: rgba(52, 152, 219, 0.1);
+}
+
+/* Change style when the hidden radio is checked */
+input[type="radio"]:checked + .radio-label {
+    background: var(--accent-color, #3498db);
+    color: white;
+}
+
+/* Focus state for keyboard accessibility */
+input[type="radio"]:focus + .radio-label {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
+
+.rdo-cntr{
+    width: 30em;
+}
+#diagContainer{
+    display:flex;
+}
+
+
+@keyframes ripple {
+    0% {
+        transform: scale(0.8);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(2.5);
+        opacity: 0;
+    }
+}
+
+.pulsating-ring {
+    position: fixed; /* Or absolute depending on your needs */
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--accent-color, #3498db);
+    border-radius: 50%;
+    pointer-events: none; /* User can click through it */
+    z-index: 9999;
+    animation: ripple 1s ease-out forwards;
+}
+
+#overlay-progress{
+
+    position: relative;
+
+    top: -99%;
+    left: 1%;
+
+}
+    </style>
+</head>
+<body onLoad="initView()">
+    <div class = "parent">
+        <div class="child">
+            <textarea id="xmlSource" onpaste="loadXML('paste')" onchange="return loadXML(); " placeholder="Paste XML Here"></textarea>
+
+            <span id ="status" ></span>
+        </div>
+        <div class ="child">
+            <div id="board"  > </div>
+            <div id="overlay-progress"> </div>
+        </div>
+
+    </div>
+
+
+<br />
+    <div class="container">
+        <button id="theme-toggle">Switch to Dark Mode</button>
+    </div>
+
+    <dialog id="dialog">
+        <div id="diagContainer" >
+            <div id="elementToSortInfo" class ="child" >
+                <span id="elementToSort">blah blah blah blah</span>
+                <br />
+                <br />
+                <span id="elementToSortCount"></span>
+            </div>
+            <div style="overflow-y: auto">
+
+                <div id="sortCriteria">
+
+                </div>
+            </div>
+
+        </div>
+
+        <div   class ="child buttonBar">
+            <button type="button" id="applyBtn" disabled onclick="sortNode()">Sort </button> &nbsp;&nbsp;
+            <button type="button" id="close">Cancel</button>
+        </div>
+    </dialog>
+
+    <script>
+        const toggleBtn = document.getElementById('theme-toggle');
+        const htmlElement = document.documentElement;
+        var p = null;
+        var tmp = null;
+        var t = null;
+        var vis = null;
+        var isInPasteState = false; 
+        // Check for saved user preference, if any, on load
+        const currentTheme = localStorage.getItem('theme') ||
+            (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+        if (currentTheme === 'dark') {
+            htmlElement.setAttribute('data-theme', 'dark');
+            toggleBtn.textContent = 'Switch to Light Mode';
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            let theme = htmlElement.getAttribute('data-theme');
+
+            if (theme === 'dark') {
+                htmlElement.removeAttribute('data-theme');
+                toggleBtn.textContent = 'Switch to Dark Mode';
+                localStorage.setItem('theme', 'light');
+            } else {
+                htmlElement.setAttribute('data-theme', 'dark');
+                toggleBtn.textContent = 'Switch to Light Mode';
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+
+        if( !window.DOMParser ) {
+            alert( 'Cannot support your browser!');
+        }
+        function loadXML( eventType ){
+	    if( isInPasteState ) {
+	    	window.setTimeout(()=>{ isInPasteState = false; }, 500);
+	    	return false;  
+	    }
+	    
+            if( window.DOMParser ){
+            	
+                p = new window.DOMParser();
+
+                var v = document.getElementById("xmlSource").value;
+                if( eventType == "paste"){
+                    isInPasteState = true; 
+                    v = (event.clipboardData || window.clipboardData).getData("text");
+                }
+
+
+
+                tmp = p.parseFromString( v, "text/xml" );
+                try{
+                    t = createTreeFromDOM(tmp.childNodes[0], null);
+                    var b = document.getElementById("board");
+                    if( b.children.length > 0 ){
+                        b.removeChild(b.children[0]);
+                    }
+                    b.appendChild(convertTreeToNestedList( t ) );
+                }catch( e ){
+                    alert( 'An error occured while processing your xml document.');
+                }
+            }
+        }
+
+
+        function createTreeFromDOM(element, p) {
+
+            const treeNode = {
+                tagName: element.tagName,
+                id: element.id || null,
+                parent: p,
+                refs : element,
+                children: []
+            };
+
+            // Recursively map children
+
+            for (const child of element.children) {
+
+                treeNode.children.push(createTreeFromDOM(child, treeNode));
+
+            }
+
+            return treeNode;
+        }
+
+
+    function convertTreeToNestedList(treeObj) {
+        // 1. Create the list item for the current node
+        const li = document.createElement('li');
+
+
+        // 2. Add a label (Tag + ID if exists)
+        const label = treeObj.id ? `${treeObj.tagName} (#${treeObj.id})` : treeObj.tagName;
+        const p = document.createElement('div');
+        p.setAttribute("class", "pulsate-on-hover");
+        p["treeObjRef"]=treeObj;
+        p.addEventListener('click', (evt) => {
+            populateDialog(p.treeObjRef);
+            dialog.showModal();
+
+        });
+
+        //li.textContent = label;
+        li.appendChild( p );
+        p.textContent = label ;
+
+        // 3. If there are children, create a sub-list
+        if (treeObj.children && treeObj.children.length > 0) {
+            const ul = document.createElement('ul');
+
+            treeObj.children.forEach(childData => {
+                // Recurse: convert the child object and append to the sub-list
+                //childData.parentNode = treeObj;
+                ul.appendChild(convertTreeToNestedList(childData));
+            });
+
+            li.appendChild(ul);
+        }
+
+        return li;
+    }
+
+
+    function createMenu(target) {
+    // 1. Remove existing menu if one is already open
+    const existingMenu = document.getElementById('dynamic-context-menu');
+    if (existingMenu) existingMenu.remove();
+
+    // 2. Create the menu container
+    const menu = document.createElement('div');
+    menu.id = 'dynamic-context-menu';
+
+    // Applying styles via JS (or use a CSS class)
+    Object.assign(menu.style, {
+        position: 'fixed',
+        backgroundColor: 'var(--card-bg, #fff)',
+        color: 'var(--text-color, #000)',
+        border: '1px solid #ccc',
+        borderRadius: '8px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+        padding: '8px 0',
+        zIndex: '1000',
+        minWidth: '150px'
+    });
+
+    // 3. Define menu items
+    const options = [
+        { label: 'Edit Element', action: () => console.log('Edit:', target) },
+        { label: 'Copy ID', action: () => alert('ID: ' + target.id) },
+        { label: 'Delete', action: () => target.remove() }
+    ];
+
+    options.forEach(opt => {
+        const item = document.createElement('div');
+        item.textContent = opt.label;
+        Object.assign(item.style, {
+            padding: '8px 16px',
+            cursor: 'pointer',
+            fontSize: '14px'
+        });
+
+        // Hover effects
+        item.onmouseover = () => item.style.backgroundColor = 'rgba(0,0,0,0.05)';
+        item.onmouseout = () => item.style.backgroundColor = 'transparent';
+
+        item.onclick = () => {
+            opt.action();
+            menu.remove();
+        };
+        menu.appendChild(item);
+    });
+
+    // 4. Calculate Position
+    const rect = target.getBoundingClientRect();
+    document.body.appendChild(menu);
+
+    // Position menu below the element (with a 5px gap)
+    menu.style.top = `${rect.bottom + 2}em`;
+    menu.style.left = `${rect.left}em`;
+
+    // 5. Close menu when clicking outside
+    setTimeout(() => {
+        const closeMenu = (e) => {
+            if (!menu.contains(e.target)) {
+                menu.remove();
+                document.removeEventListener('click', closeMenu);
+            }
+        };
+        document.addEventListener('click', closeMenu);
+    }, 0);
+}
+
+var dialog = document.getElementById("dialog");
+
+var closeButton = document.getElementById("close");
+
+function initView(){
+ dialog = document.getElementById("dialog");
+
+ closeButton = document.getElementById("close");
+
+
+
+
+// Close button closes the dialog box
+closeButton.addEventListener("click", () => {
+   dialog.close();
+});
+
+
+}
+
+let dialogElements = 1;
+let canSort = false;
+let sortTarget ={node: null, element: null, type:null};
+function populateDialog(data){
+    const summary = document.getElementById("elementToSort");
+    const sortdiv = document.getElementById("sortCriteria");
+
+    var e = data;
+    var pathText = "";
+    var s = [];
+    document.getElementById("applyBtn").disabled = true;
+    canSort =false;
+    do{
+        s.push( e.tagName );
+        e = e.parent ;
+    }while( e != null );
+    document.getElementById("elementToSortCount").textContent = data.children.length + " child nodes";
+
+    let o = [];
+    data.children.forEach( (a)=>{
+        if( a.tagName ){
+            const val = a.tagName ;
+            if( !o.includes(val)){
+                o.push(val);
+
+            }
+        }
+
+    });
+
+    sortTarget.node = data;
+
+    document.getElementById("sortCriteria").innerHTML="" ;
+    addButtonToDialog( o );
+    let o2 =[];
+    /*data.children.forEach( (x) => {
+            if( x.tagName ){
+                if( !x.includes(x.tagName)){
+                   o2.push(x.tagName) ;
+                }
+            }
+
+
+    }); */
+
+    //addButtonToDialog(o2, i);
+
+    data.children.forEach( (a)=>{
+        if( a.children.length > 1 ){
+            a.children.forEach( ( x )=>{
+                const val = a.tagName + "/"+x.tagName;
+                if( !o2.includes(val)){
+                    o2.push(val);
+                }
+            });
+
+        }
+
+    });
+
+    addButtonToDialog(o2);
+    summary.textContent = s.reverse().join(" > ");
+
+}
+
+function addButtonToDialog( o ){
+
+        o.forEach( (v)=> {
+        const cntr = document.createElement("span");
+        const icntr = document.createElement("div");
+
+        const rdo = document.createElement("input") ;
+        const lbl = document.createElement("label");
+        const line = document.createElement("br");
+        const mod = document.createElement("select");
+        const modopt0 = document.createElement("option");
+        const modopt1 = document.createElement("option");
+        const modopt2 = document.createElement("option");
+
+
+        rdo.setAttribute("type", "radio");
+        rdo.setAttribute("value", v);
+        rdo.setAttribute("name", "scriteria");
+        rdo.setAttribute("id", "scriteria"+dialogElements);
+        mod.setAttribute("id", "select"+"scriteria"+dialogElements )
+        lbl.setAttribute("for", "scriteria"+dialogElements++)
+
+
+
+        modopt0.setAttribute("value", "None");
+        modopt0.setAttribute("selected", "selected");
+        modopt1.setAttribute("value", "nodeName");
+        modopt2.setAttribute("value", "nodeText");
+        modopt1.textContent = "Node Name";
+        modopt2.textContent = "Node Text";
+        modopt0.textContent =  "--";
+
+        mod.appendChild(modopt0);
+        mod.appendChild(modopt1);
+        mod.appendChild(modopt2);
+        mod.setAttribute("class", "custom-select");
+        cntr.setAttribute("class", "radio-group");
+        icntr.setAttribute("class", "rdo-cntr");
+        lbl.setAttribute("class", "radio-label");
+        rdo.addEventListener("change", (evt)=>{
+
+            document.getElementById( "select"+rdo.getAttribute("id")).value="nodeName";
+            document.getElementById( "select"+rdo.getAttribute("id")).dispatchEvent(new Event("change"));
+            sortTarget.type="nodeName";
+            sortTarget.element=rdo.value ;
+        });
+        mod.addEventListener('change', (evt) => {
+            rdo.checked = true;
+            if( canSort && evt.target.value != "None" ){
+                document.getElementById("applyBtn").disabled = false;
+            }else{
+                document.getElementById("applyBtn").disabled = true;
+            }
+            sortTarget.type=evt.target.value ;
+            sortTarget.element=rdo.value  ;
+        });
+
+
+        //name="scriteria1" value="nodename"
+
+
+        icntr.appendChild(rdo);
+        icntr.appendChild(lbl);
+        cntr.appendChild(icntr);
+        cntr.appendChild(mod);
+        cntr.appendChild(line);
+
+        document.getElementById("sortCriteria").appendChild(cntr);
+
+        lbl.textContent = v;
+        if( dialogElements > 1){
+            //document.getElementById("applyBtn").disabled = false;
+            canSort = true;
+        }
+
+    });
+}
+
+function sortNode(){
+    var tmp = sortTarget.element.split("/");
+    var targets = null;
+    if( tmp.length > 1 ){
+        targets = tmp.slice(1).join(" ");
+    }
+
+    var sortingNode = sortTarget.node.refs ;
+    var sortBy = sortTarget.type;
+    var targetsToSort = [];
+    for( i = 0 ; i < sortingNode.childNodes.length ; i++ ){
+        if( sortingNode.childNodes.item(i).nodeType == 1) {
+            targetsToSort.push(sortingNode.removeChild(sortingNode.childNodes.item(i)));
+        }
+    }
+    targetsToSort.sort( (a, b)=>{
+        if( tmp.length == 1 ){
+            return calculateSortCriteria(a, b, "::current", sortBy);
+        }else{
+            return calculateSortCriteria(a, b, targets, sortBy);
+        }
+
+
+
+    });
+    targetsToSort.forEach( (x ) => {
+            sortingNode.appendChild(x);
+    })
+
+    updateText();
+    dialog.close();
+
+}
+
+function calculateSortCriteria(a, b, sortParam, sortBy){
+    var refA = null;
+    var refB = null;
+    if( a.nodeType != 1)
+        return 0;
+    if( sortParam == "::current"){
+        refA = a ;
+        refB = b ;
+    }else{
+        refA = a.querySelector( sortParam );
+        refB = b.querySelector( sortParam );
+    }
+
+
+    if( sortBy == "nodeName") {
+        return refA.nodeName.localeCompare( refB.nodeName );
+    }else{
+        return refA.textContent.localeCompare( refB.textContent );
+    }
+
+}
+
+function updateText(){
+
+    document.getElementById('xmlSource').value = formatXMLString(`<${t.refs.tagName}>`+t.refs.innerHTML+`</${t.refs.tagName}>`) ;
+
+}
+
+function formatXMLString (source) {
+  let xmlDoc = new DOMParser().parseFromString(source, "application/xml");
+  let err = xmlDoc.documentElement.getElementsByTagName("parsererror").length;
+  if (!err) {
+    let xsltText = document.getElementById("xslt").innerText;
+    let xsltDoc = new DOMParser().parseFromString(xsltText, "text/xml");
+    let xsltProcessor = new XSLTProcessor();
+    xsltProcessor.importStylesheet(xsltDoc);
+    let resultDoc = xsltProcessor.transformToDocument(xmlDoc);
+    let resultXml = new XMLSerializer().serializeToString(resultDoc);
+    return resultXml;
+  } else {
+    return "";
+  }
+};
+
+    </script>
+
+<script type="text/xml" id="xslt">
+  <xsl:stylesheet version="1.0"
+ xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+  <xsl:output omit-xml-declaration="yes" indent="yes"/>
+  <!-- Identity Transform -->
+    <xsl:template match="node()|@*">
+      <xsl:copy>
+        <xsl:apply-templates select="node()|@*"/>
+      </xsl:copy>
+    </xsl:template>
+  <!-- apply normalize-space to text nodes-->
+    <xsl:template match="text()">
+        <xsl:value-of select="normalize-space(.)"/>
+  </xsl:template>
+</xsl:stylesheet>
+</script>
+</body>
+</html>
